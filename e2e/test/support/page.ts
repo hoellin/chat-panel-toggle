@@ -220,16 +220,6 @@ export async function settled(): Promise<void> {
  * on macOS focusing a window does not.
  */
 export async function bringToFront(): Promise<void> {
-  if (!broughtToFront && Number(env.GITHUB_RUN_NUMBER) % 2 === 1) {
-    // Every other run takes the keyboard from the window first, to learn whether showing it is what resizes it.
-    await browser.executeObsidian(({ app }) => {
-      app.workspace.containerEl.win.electronWindow?.blur();
-    });
-    await browser.pause(BLUR_MS);
-    stdout.write(`Main window blurred before its first check, in "${currentTest}"\n`);
-    mark('blur() returned');
-  }
-  broughtToFront = true;
   mark('bringToFront');
   const shown = await browser.executeObsidian(({ app }) => {
     const { electronWindow } = app.workspace.containerEl.win;
@@ -243,9 +233,50 @@ export async function bringToFront(): Promise<void> {
   if (shown) stdout.write(`Main window lacked the keyboard and was shown, in "${currentTest}"\n`);
 }
 
-let broughtToFront = false;
-/** Long enough for the system to take the keyboard away before the check that follows. */
-const BLUR_MS = 500;
+/** Which native key codes a chord carries: Windows's as on main, macOS's own, or none. */
+let nativeCodes: 'windows' | 'mac' | 'none' = 'windows';
+
+export function useNativeCodes(kind: 'windows' | 'mac' | 'none'): void {
+  nativeCodes = kind;
+}
+
+/** The macOS virtual key codes of the keys the probes press. */
+const MAC_KEY_CODES: Readonly<Record<string, number>> = {
+  ControlLeft: 59,
+  ShiftLeft: 56,
+  AltLeft: 58,
+  MetaLeft: 55,
+  KeyJ: 38,
+};
+
+function nativeCode(vector: KeyVector): { nativeVirtualKeyCode?: number } {
+  if (nativeCodes === 'none') return {};
+  return { nativeVirtualKeyCode: nativeCodes === 'mac' ? (MAC_KEY_CODES[vector.code] ?? 0) : vector.keyCode };
+}
+
+/** Tells the main window's web contents whether the app menu may answer the key events its page leaves unhandled. */
+export async function ignoreMenuShortcuts(ignore: boolean): Promise<void> {
+  await browser.executeObsidian(({ app }, flag) => {
+    app.workspace.containerEl.win.electronWindow?.webContents.setIgnoreMenuShortcuts(flag);
+  }, ignore);
+}
+
+/** How long a probe waits for the window to finish changing size: longer than the system's animation. */
+const PROBE_MS = 1500;
+
+/** Prints the main window's size once a probe's chord has had its effect, and gives the window its size back. */
+export async function probeWindow(label: string): Promise<void> {
+  await browser.pause(PROBE_MS);
+  const inside = await mainWindowInside();
+  stdout.write(`Probe, ${label}: inside ${inside}\n`);
+  if (inside === sizedInside) return;
+  await browser.executeObsidian(({ app }, width) => {
+    const { win } = app.workspace.containerEl;
+    win.electronWindow?.setSize(width, win.screen.availHeight);
+  }, MAIN_WINDOW.width);
+  await browser.pause(PROBE_MS);
+  stdout.write(`Probe, size asked for again: inside ${await mainWindowInside()}\n`);
+}
 
 /** The harness's latest actions on the window, each with its time, for a run in which the window changes size. */
 const timeline: string[] = [];
@@ -1043,14 +1074,14 @@ export async function press(modifiers: readonly Modifier[], key: KeyVector, opti
 async function sendChord(modifiers: readonly Modifier[], key: KeyVector, held: boolean): Promise<void> {
   let bits = 0;
   const send = async (type: string, vector: KeyVector, repeat = false): Promise<void> => {
-    mark(`${type} ${vector.code}, modifiers ${String(bits)}${repeat ? ', repeated' : ''}`);
+    mark(`${type} ${vector.code}, modifiers ${String(bits)}${repeat ? ', repeated' : ''}, ${nativeCodes} codes`);
     await browser.sendCommandAndGetResult('Input.dispatchKeyEvent', {
       type,
       modifiers: bits,
       key: vector.key,
       code: vector.code,
       windowsVirtualKeyCode: vector.keyCode,
-      nativeVirtualKeyCode: vector.keyCode,
+      ...nativeCode(vector),
       autoRepeat: repeat,
     });
     mark('sent');

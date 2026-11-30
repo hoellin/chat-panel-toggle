@@ -46,6 +46,7 @@ declare global {
       setFullScreen(flag: boolean): void;
       unmaximize(): void;
       setSize(width: number, height: number): void;
+      readonly webContents: { setIgnoreMenuShortcuts(ignore: boolean): void };
     };
   }
 }

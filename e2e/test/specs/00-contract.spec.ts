@@ -13,10 +13,12 @@ import {
   dualPaneLayout,
   enablePlugin,
   expectFocusedWindow,
+  ignoreMenuShortcuts,
   mainWindowInside,
   openNote,
   press,
   PROBE,
+  probeWindow,
   resetBoxPaints,
   resetWorkspace,
   runCommand,
@@ -30,6 +32,7 @@ import {
   toggleSidebarByHand,
   uncaughtMessages,
   until,
+  useNativeCodes,
 } from '../support/page';
 
 checkEveryTest();
@@ -332,6 +335,29 @@ describe('The test harness', function () {
       const chord = { ...vector, ctrlKey: true, shiftKey: true, altKey: true, metaKey: true };
       const repeats = Array.from({ length: AUTO_REPEATS }, () => ({ ...chord, repeat: true }));
       expect(seen).toEqual([plain, { ...chord, repeat: false }, ...repeats]);
+    }),
+  );
+
+  it(
+    'diagnosis: says which key events the app menu answers by resizing the window',
+    named(async () => {
+      const vector = { key: 'О', code: 'KeyJ', keyCode: 74 };
+      const probes: readonly (readonly [string, boolean, 'windows' | 'mac' | 'none'])[] = [
+        ['menu shortcuts allowed, Windows key codes', false, 'windows'],
+        ['menu shortcuts ignored, Windows key codes', true, 'windows'],
+        ['menu shortcuts allowed, macOS key codes', false, 'mac'],
+        ['menu shortcuts allowed, no native key code', false, 'none'],
+        ['menu shortcuts allowed, Windows key codes again', false, 'windows'],
+        ['menu shortcuts ignored, Windows key codes again', true, 'windows'],
+      ];
+      await probeWindow('before the first chord');
+      for (const [label, ignored, codes] of probes) {
+        await ignoreMenuShortcuts(ignored);
+        useNativeCodes(codes);
+        await press(['Control', 'Shift'], vector);
+        await probeWindow(label);
+      }
+      useNativeCodes('windows');
     }),
   );
 });
