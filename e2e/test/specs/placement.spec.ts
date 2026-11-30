@@ -13,7 +13,7 @@ import {
   checkEveryTest,
   createChatInLeftSidebar,
   createChatInRightSidebar,
-  dropBareUncaught,
+  dropTeardownReports,
   dualPaneLayout,
   expectFocusedWindow,
   expectNever,
@@ -220,16 +220,16 @@ async function openSettings(): Promise<void> {
 }
 
 /**
- * Closes Obsidian's settings, with the log judged first: tearing their window down then logs bare exception reports,
- * which are dropped on the installers known for them and fail the test on any other. The plugin attaches to no window
- * but the workspace's.
+ * Closes Obsidian's settings, with the log judged first: tearing their window down then logs reports of Obsidian's
+ * own, which are dropped on the installers known for them and fail the test on any other. The plugin attaches to no
+ * window but the workspace's.
  */
 async function closeSettings(): Promise<void> {
   await expectNoUncaughtErrors();
   await browser.executeObsidian(({ app }) => {
     app.setting.close();
   });
-  await dropBareUncaught('the settings window closed');
+  await dropTeardownReports('the settings window closed');
 }
 
 /** The notice the plugin gives for a placement it does not know, as the running Claudian names its version. */

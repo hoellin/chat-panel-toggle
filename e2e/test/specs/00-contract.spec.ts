@@ -13,6 +13,7 @@ import {
   dualPaneLayout,
   enablePlugin,
   expectFocusedWindow,
+  mainWindowInside,
   openNote,
   press,
   PROBE,
@@ -355,14 +356,18 @@ describe('Claudian, with the plugin under test turned off,', function () {
       await browser.executeObsidian(async ({ app }) => {
         await app.workspace.getLeaf('split', 'horizontal').setViewState({ type: 'claudian-view', active: false });
       });
+      let layout = await dualPaneLayout('main');
       const laidOut = async (): Promise<boolean> => {
-        const layout = await dualPaneLayout('main');
+        layout = await dualPaneLayout('main');
         return layout.marked && layout.preview;
       };
       try {
         await browser.waitUntil(laidOut, { timeoutMsg: 'no dual-pane layout with a provisional tab' });
       } catch (error) {
-        throw new Error('it no longer marks its dual-pane layout, or its preview, as the plugin expects', {
+        // A window too narrow for the layout is the runner's doing, not a change in Claudian.
+        const marks = `layout marked: ${String(layout.marked)}, preview active: ${String(layout.preview)}`;
+        const found = `${marks}, main window ${await mainWindowInside()}`;
+        throw new Error(`it no longer marks its dual-pane layout, or its preview, as the plugin expects (${found})`, {
           cause: error,
         });
       }
