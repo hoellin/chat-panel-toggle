@@ -1,0 +1,2 @@
+# Windows runners would otherwise check out CRLF, which the formatter and the reproducible build reject.
+* text=auto eol=lf

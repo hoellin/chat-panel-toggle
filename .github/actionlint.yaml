@@ -1,0 +1,7 @@
+# actionlint 1.7.12 predates GitHub's self-repository syntax (`uses: $/path`, 30 July 2026), which
+# zizmor requires for actions kept in this repository, and reads such a path as a remote action
+# without a ref.
+paths:
+  .github/workflows/*.yml:
+    ignore:
+      - 'specifying action "\$/\.github/actions/[a-z0-9-]+" in invalid format because ref is missing'

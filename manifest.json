@@ -1,0 +1,10 @@
+{
+  "id": "chat-panel-toggle",
+  "name": "Chat panel toggle for Claudian",
+  "version": "1.0.0",
+  "minAppVersion": "1.13.4",
+  "description": "Show or hide Claudian's chat panel or its floating chat box with one command each; the box never appears on its own.",
+  "author": "Tristan Hoellinger",
+  "authorUrl": "https://github.com/hoellin",
+  "isDesktopOnly": true
+}

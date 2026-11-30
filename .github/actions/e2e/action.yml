@@ -1,0 +1,117 @@
+name: End-to-end cell
+description: Runs the end-to-end suite on one Obsidian, installer, and Claudian combination.
+inputs:
+  app:
+    description: Obsidian version
+    required: true
+  installer:
+    description: Obsidian installer version
+    required: true
+  claudian:
+    description: Claudian version
+    required: true
+  claudian-update:
+    description: A second pinned Claudian version, which the update test moves to mid-session and back from
+    required: true
+  order:
+    description: claudian-first or plugin-first, the order in community-plugins.json
+    default: claudian-first
+  subject-dir:
+    description: Folder holding the plugin's manifest.json and main.js, relative to e2e/
+    default: '..'
+  specs:
+    description: Spec files to run, relative to e2e/; empty runs them all
+    default: ''
+  canary:
+    description: "'true' to take Claudian's newest release and Obsidian's newest public release, pinned or not"
+    default: 'false'
+runs:
+  using: composite
+  steps:
+    - name: Install the end-to-end tools
+      shell: bash
+      run: npm ci --ignore-scripts --prefix e2e
+
+    - name: Start a display and a window manager
+      if: runner.os == 'Linux'
+      shell: bash
+      # Obsidian gives focus to its windows only under a window manager.
+      run: |
+        sudo apt-get update -qq
+        sudo apt-get install -y -qq xvfb herbstluftwm x11-utils
+        Xvfb :99 -screen 0 1280x1024x24 +extension GLX -noreset &
+        for _ in $(seq 100); do xdpyinfo -display :99 >/dev/null 2>&1 && break; sleep 0.1; done
+        xdpyinfo -display :99 >/dev/null
+        DISPLAY=:99 herbstluftwm &
+        for _ in $(seq 100); do DISPLAY=:99 herbstclient version >/dev/null 2>&1 && break; sleep 0.1; done
+        # Like desktop window managers, let Obsidian raise its own windows, as it does to move the cursor between them.
+        DISPLAY=:99 herbstclient set focus_stealing_prevention false
+        test "$(DISPLAY=:99 herbstclient get focus_stealing_prevention)" = false
+        echo "DISPLAY=:99" >> "$GITHUB_ENV"
+
+    - name: Fetch Obsidian, chromedriver, and Claudian
+      shell: bash
+      env:
+        APP: ${{ inputs.app }}
+        INSTALLER: ${{ inputs.installer }}
+        CLAUDIAN: ${{ inputs.claudian }}
+        UPDATE: ${{ inputs.claudian-update }}
+        CANARY: ${{ inputs.canary }}
+      run: |
+        if [ "$CANARY" = true ]; then
+          node e2e/fetch.mjs --canary --claudian "$UPDATE"
+        else
+          node e2e/fetch.mjs --app "$APP" --installer "$INSTALLER" --claudian "$CLAUDIAN,$UPDATE"
+        fi
+
+    - name: Keep macOS dialogs from taking the keyboard
+      if: runner.os == 'macOS'
+      shell: bash
+      # A crash report or the image's Setup Assistant in front keeps the keyboard from Obsidian; after the abrupt
+      # exits of a restarted test session, macOS offers to reopen windows in a dialog that blocks the next launch.
+      run: |
+        defaults write com.apple.CrashReporter DialogType server
+        # Most images have no Setup Assistant running.
+        sudo killall 'Setup Assistant' || true
+        binary=$(node -p 'JSON.parse(fs.readFileSync("e2e/.cache/pinned/selection.json", "utf8")).binaryPath')
+        defaults write "$(defaults read "${binary%/MacOS/*}/Info" CFBundleIdentifier)" ApplePersistenceIgnoreState YES
+
+    - name: Minimise the runner's terminal
+      if: runner.os == 'Windows'
+      shell: pwsh
+      # The runner's terminal covers most of the desktop, and Windows stops painting a window it takes for covered.
+      run: |
+        Add-Type -Namespace Desktop -Name Window -MemberDefinition @'
+        [DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr window, int command);
+        [DllImport("user32.dll")] public static extern bool IsWindowVisible(IntPtr window);
+        [DllImport("user32.dll", CharSet = CharSet.Unicode)]
+        public static extern IntPtr FindWindowEx(IntPtr parent, IntPtr after, string windowClass, string title);
+        '@
+        $minimise = 6
+        foreach ($class in 'ConsoleWindowClass', 'CASCADIA_HOSTING_WINDOW_CLASS') {
+          $window = [IntPtr]::Zero
+          while ($true) {
+            $window = [Desktop.Window]::FindWindowEx([IntPtr]::Zero, $window, $class, [NullString]::Value)
+            if ($window -eq [IntPtr]::Zero) { break }
+            if ([Desktop.Window]::IsWindowVisible($window)) { [void][Desktop.Window]::ShowWindow($window, $minimise) }
+          }
+        }
+
+    - name: Run the suite
+      shell: bash
+      working-directory: e2e
+      env:
+        CLAUDIAN_INPUT: ${{ inputs.claudian }}
+        CLAUDIAN_UPDATE: ${{ inputs.claudian-update }}
+        CANARY: ${{ inputs.canary }}
+        ORDER: ${{ inputs.order }}
+        SUBJECT_DIR: ${{ inputs.subject-dir }}
+        SPECS: ${{ inputs.specs }}
+      run: |
+        # The canary runs the first Claudian fetch.mjs lists, the newest; the update test moves to claudian-update.
+        if [ "$CANARY" != true ]; then export CLAUDIAN="$CLAUDIAN_INPUT"; fi
+        if [ -n "$SPECS" ]; then
+          node node_modules/@wdio/cli/bin/wdio.js run wdio.conf.mts --spec "$SPECS"
+        else
+          node node_modules/@wdio/cli/bin/wdio.js run wdio.conf.mts
+        fi

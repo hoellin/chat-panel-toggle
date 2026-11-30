@@ -1,0 +1,143 @@
+name: Verify a release
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Version to verify, for example 1.0.0; the suite and its pins come from the branch chosen above
+        required: true
+
+permissions: {}
+
+jobs:
+  verify:
+    name: Verify main.js and manifest.json against their attestations
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      # The release, its assets, and the commit the tag names.
+      contents: read
+      # gh attestation verify and gh release verify-asset fetch the attestations.
+      attestations: read
+    outputs:
+      main: ${{ steps.digests.outputs.main }}
+      manifest: ${{ steps.digests.outputs.manifest }}
+    steps:
+      - name: Check the version
+        id: version
+        env:
+          VERSION: ${{ inputs.version || github.event.release.tag_name }}
+        run: |
+          pattern='^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$'
+          if [[ ! $VERSION =~ $pattern ]]; then
+            echo 'The version must be x.y.z, digits only.' >&2
+            exit 1
+          fi
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+      # Obsidian installs a release's main.js, manifest.json, and styles.css: a file beyond the two attested ones
+      # would be installed unverified.
+      - name: Check that the release holds main.js and manifest.json alone
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          assets="$(gh release view "$VERSION" --repo "$GITHUB_REPOSITORY" --json assets --jq '[.assets[].name] | sort | join(" ")')"
+          echo "assets: $assets"
+          test "$assets" = 'main.js manifest.json'
+      - name: Download main.js and manifest.json
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.version.outputs.version }}
+        run: gh release download "$VERSION" --repo "$GITHUB_REPOSITORY" --pattern main.js --pattern manifest.json --dir release
+      # The provenance shows that release.yml built each file on a GitHub-hosted runner from the commit the
+      # release's locked tag names; the release attestation, GitHub's record made on publication, that the
+      # release holds that file.
+      - name: Verify their provenance and the release attestation
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          # Before gh 2.102.0, --signer-workflow also accepted any workflow whose path began with this one.
+          printf '%s\n' 2.102.0 "$(gh --version | head -n 1 | cut -d ' ' -f 3)" | sort -V -C
+          commit="$(gh api "repos/$GITHUB_REPOSITORY/commits/refs/tags/$VERSION" --jq .sha)"
+          for file in main.js manifest.json; do
+            gh attestation verify "release/$file" --repo "$GITHUB_REPOSITORY" \
+              --signer-workflow "$GITHUB_REPOSITORY/.github/workflows/release.yml" \
+              --source-ref "refs/tags/$VERSION" --source-digest "$commit" --deny-self-hosted-runners
+            gh release verify-asset "$VERSION" "release/$file" --repo "$GITHUB_REPOSITORY"
+          done
+      - id: digests
+        run: |
+          echo "main=$(sha256sum release/main.js | cut -d ' ' -f 1)" >> "$GITHUB_OUTPUT"
+          echo "manifest=$(sha256sum release/manifest.json | cut -d ' ' -f 1)" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release
+          path: release
+          if-no-files-found: error
+          retention-days: 7
+
+  plan:
+    name: Plan the end-to-end cells
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    outputs:
+      cells: ${{ steps.cells.outputs.cells }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 26
+          package-manager-cache: false
+      - id: cells
+        run: node e2e/cells.mjs matrix >> "$GITHUB_OUTPUT"
+
+  e2e:
+    name: End to end, ${{ matrix.name }}
+    needs: [verify, plan]
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(needs.plan.outputs.cells) }}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 25
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 26
+          package-manager-cache: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: release
+          path: ${{ runner.temp }}/release
+      - name: Check that the artefact holds only the files verified above, and put them in place
+        shell: bash
+        env:
+          MAIN: ${{ needs.verify.outputs.main }}
+          MANIFEST: ${{ needs.verify.outputs.manifest }}
+        run: node scripts/subject.mjs "$RUNNER_TEMP/release" release main.js="$MAIN" manifest.json="$MANIFEST"
+      - uses: $/.github/actions/e2e
+        with:
+          app: ${{ matrix.app }}
+          installer: ${{ matrix.installer }}
+          claudian: ${{ matrix.claudian }}
+          claudian-update: ${{ matrix.update }}
+          order: ${{ matrix.order }}
+          subject-dir: ../release
+      - if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: e2e-logs-${{ strategy.job-index }}
+          path: e2e/logs
+          retention-days: 7

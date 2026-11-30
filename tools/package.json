@@ -1,0 +1,18 @@
+{
+  "name": "chat-panel-toggle-tools",
+  "private": true,
+  "description": "Format, lint, type, unit, and mutation checks, kept out of the root lockfile, from which the release job installs esbuild alone.",
+  "license": "MIT",
+  "devDependencies": {
+    "@stryker-mutator/core": "10.1.1",
+    "@stryker-mutator/typescript-checker": "10.1.1",
+    "@stryker-mutator/vitest-runner": "10.1.1",
+    "@vitest/coverage-v8": "5.1.0",
+    "eslint": "10.14.0",
+    "eslint-plugin-obsidianmd": "0.6.0",
+    "prettier": "3.9.10",
+    "typescript": "6.0.3",
+    "typescript-eslint": "8.72.1",
+    "vitest": "5.1.0"
+  }
+}

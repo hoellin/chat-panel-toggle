@@ -1,0 +1,28 @@
+name: Check
+
+# ci.yml runs on main and on pull requests into it; a push to any other branch gets the one command here.
+on:
+  push:
+    branches-ignore: [main]
+
+permissions: {}
+
+jobs:
+  check:
+    name: npm run check
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 26
+          package-manager-cache: false
+      - run: npm ci --ignore-scripts
+      - run: npm ci --ignore-scripts --prefix tools
+      - run: npm ci --ignore-scripts --prefix e2e
+      - run: npm run check

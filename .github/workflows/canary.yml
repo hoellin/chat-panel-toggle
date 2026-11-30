@@ -1,0 +1,87 @@
+name: Canary
+
+on:
+  schedule:
+    # Off the hour, when GitHub delays and drops fewer scheduled runs.
+    - cron: '37 5 * * *'
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  plan:
+    name: Plan the canary cell
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    outputs:
+      cells: ${{ steps.cells.outputs.cells }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 26
+          package-manager-cache: false
+      - id: cells
+        run: node e2e/cells.mjs canary >> "$GITHUB_OUTPUT"
+
+  e2e:
+    name: End to end, ${{ matrix.name }}
+    needs: plan
+    strategy:
+      matrix:
+        include: ${{ fromJSON(needs.plan.outputs.cells) }}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 25
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 26
+          package-manager-cache: false
+      - run: npm ci --ignore-scripts
+      - run: npm run build
+      # Claudian's newest release and Obsidian's newest public release, pinned or not, as ci.yml's canary mode runs
+      # them by hand: a change in either shows within a day. The job can write nothing, and no release depends on it.
+      - uses: $/.github/actions/e2e
+        with:
+          app: ${{ matrix.app }}
+          installer: ${{ matrix.installer }}
+          claudian: ${{ matrix.claudian }}
+          claudian-update: ${{ matrix.update }}
+          order: ${{ matrix.order }}
+          canary: ${{ matrix.canary }}
+      - if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: e2e-logs-${{ strategy.job-index }}
+          path: e2e/logs
+          retention-days: 7
+
+  activity:
+    name: A commit on main within 50 days
+    # On schedule only: a run by hand, a fork's included, needs no warning about GitHub's limit on schedules.
+    if: github.event_name == 'schedule'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # GitHub disables a public repository's scheduled workflows after 60 days without activity; failing from day 50
+      # notifies whoever last changed the schedule while a commit can still keep the canary running.
+      - run: |
+          age=$(( ( $(date +%s) - $(git log -1 --format=%ct) ) / 86400 ))
+          if [ "$age" -ge 50 ]; then
+            echo "::error::no commit on main for $age days; GitHub disables this schedule after 60 days without one"
+            exit 1
+          fi

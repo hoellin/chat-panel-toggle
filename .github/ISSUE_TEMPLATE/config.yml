@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Other problem that persists with Chat panel toggle turned off
+    url: https://github.com/YishenTu/claudian/issues
+    about: Report it on Claudian's issue tracker.
+  - name: Vulnerability in Chat panel toggle
+    url: https://github.com/hoellin/chat-panel-toggle/security/advisories/new
+    about: Report it privately, as SECURITY.md describes.

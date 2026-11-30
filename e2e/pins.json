@@ -1,0 +1,595 @@
+{
+  "floor": {
+    "obsidian": "1.13.4",
+    "claudian": "2.3.26"
+  },
+  "versions": {
+    "url": "https://raw.githubusercontent.com/jesse-r-s-hines/wdio-obsidian-service/0e7cc91eeda586d0c8a8b6f8713cb65d442556c2/obsidian-versions.json",
+    "sha256": "dd5cd37d9eb83df8b2e5ede036e34ea31dad77f6996c12dfe5f586e32572353d"
+  },
+  "apps": {
+    "1.13.4": {
+      "url": "https://github.com/obsidianmd/obsidian-releases/releases/download/v1.13.4/obsidian-1.13.4.asar.gz",
+      "sha256": "4da84f44ed4232feee2bb33bf94db3d22e8e5d206787268183cea22402cb093a",
+      "size": 8772423
+    },
+    "1.13.6": {
+      "url": "https://github.com/obsidianmd/obsidian-releases/releases/download/v1.13.6/obsidian-1.13.6.asar.gz",
+      "sha256": "7872c1a2dfd4f20146a19d394bf904c153c61ba7abde3eeda9ddaae19d9eee31",
+      "size": 8772809
+    },
+    "1.13.7": {
+      "url": "https://github.com/obsidianmd/obsidian-releases/releases/download/v1.13.7/obsidian-1.13.7.asar.gz",
+      "sha256": "69253e39aa0b980e3cf96e9e8a8a4bed6b6481ef7021cd762f67872662d8d25a",
+      "size": 8773048
+    },
+    "1.14.4": {
+      "url": "https://github.com/obsidianmd/obsidian-releases/releases/download/v1.14.4/obsidian-1.14.4.asar.gz",
+      "sha256": "d1ed428c363968774f0f3906e67d8a53a058ece0b6cdd924b07865977b2ada21",
+      "size": 9200670
+    },
+    "1.14.5": {
+      "url": "https://github.com/obsidianmd/obsidian-releases/releases/download/v1.14.5/obsidian-1.14.5.asar.gz",
+      "sha256": "20544378d99335bd54f4f03d9bb4b8ba8e4dc68ac4b5072eed81cde53d33503b",
+      "size": 9462500
+    },
+    "1.15.0": {
+      "url": "https://github.com/obsidianmd/obsidian-releases/releases/download/v1.15.0/obsidian-1.15.0.asar.gz",
+      "sha256": "011c70f176e44f0b215597cf0d420bae424be73583f2cb0205d3e63a26a0aa40",
+      "size": 8528283
+    },
+    "1.15.1": {
+      "url": "https://github.com/obsidianmd/obsidian-releases/releases/download/v1.15.1/obsidian-1.15.1.asar.gz",
+      "sha256": "3f6808c14204063349d5a7a59b9f2f637958063fa85eeebe767e13e06d314c0f",
+      "size": 8562390
+    }
+  },
+  "installers": {
+    "1.15.1": {
+      "electron": "43.8.9",
+      "linux-x64": {
+        "url": "https://github.com/obsidianmd/obsidian-releases/releases/download/v1.15.1/obsidian-1.15.1.tar.gz",
+        "sha256": "09074f0635ecf366307d808d0fec06c01a87a0bcc66da6d34126ceece0eb8519",
+        "size": 130751630
+      },
+      "darwin-arm64": {
+        "url": "https://github.com/obsidianmd/obsidian-releases/releases/download/v1.15.1/Obsidian-1.15.1.dmg",
+        "sha256": "e05c7e3e2262b14c965bb246dcb74a30fc9098bd669e42957c4d9f788d04fdf4",
+        "size": 233346990
+      },
+      "win32-x64": {
+        "url": "https://github.com/obsidianmd/obsidian-releases/releases/download/v1.15.1/Obsidian-1.15.1.exe",
+        "sha256": "218c7d30acc065355ce94719dd996d5e2a2347cde3811ea5dc29380583f02b58",
+        "size": 339406872
+      }
+    },
+    "1.5.11": {
+      "electron": "28.2.3",
+      "linux-x64": {
+        "url": "https://github.com/obsidianmd/obsidian-releases/releases/download/v1.5.11/obsidian-1.5.11.tar.gz",
+        "sha256": "403c4c822b3261cda527438a9f6851d1503c39e030cac0aae99e10e7da91bed5",
+        "size": 107180896
+      },
+      "darwin-arm64": {
+        "url": "https://github.com/obsidianmd/obsidian-releases/releases/download/v1.5.11/Obsidian-1.5.11-universal.dmg",
+        "sha256": "46d2048d56aa632832961670141f4e6d93cf8524b3bc94c99e219517301afd56",
+        "size": 184023495
+      }
+    }
+  },
+  "chromedrivers": {
+    "43.8.9": {
+      "linux-x64": {
+        "url": "https://github.com/electron/electron/releases/download/v43.8.9/chromedriver-v43.8.9-linux-x64.zip",
+        "sha256": "b8896a16f324f0c373e6c6ae6a3abe17bba52ad3ca81b95824c5fd09c9f19478",
+        "size": 39231900
+      },
+      "darwin-arm64": {
+        "url": "https://github.com/electron/electron/releases/download/v43.8.9/chromedriver-v43.8.9-darwin-arm64.zip",
+        "sha256": "eda574fc543584c6d50a547516b11c749ddcfb795baf75838ec1a8ad402b2bdf",
+        "size": 24629654
+      },
+      "win32-x64": {
+        "url": "https://github.com/electron/electron/releases/download/v43.8.9/chromedriver-v43.8.9-win32-x64.zip",
+        "sha256": "1d2f35c07b12a46cd3fcf6459d0a11d47de376bf07193967798edb077e6f8783",
+        "size": 44938983
+      }
+    },
+    "28.2.3": {
+      "linux-x64": {
+        "url": "https://github.com/electron/electron/releases/download/v28.2.3/chromedriver-v28.2.3-linux-x64.zip",
+        "sha256": "4b716bb6a735df7b20512a2a2651e9f3f7e6c4759935bc8013b728994061fdbd"
+      },
+      "darwin-arm64": {
+        "url": "https://github.com/electron/electron/releases/download/v28.2.3/chromedriver-v28.2.3-darwin-arm64.zip",
+        "sha256": "642bc0587d7f8e17b725aef540ecac132a7e975ecbe8cbb7684865b87df15abb"
+      },
+      "win32-x64": {
+        "url": "https://github.com/electron/electron/releases/download/v28.2.3/chromedriver-v28.2.3-win32-x64.zip",
+        "sha256": "a14bf3c10c9350f754d6db88479b43afa7cb63426af1ac9fd42e7a04efbeaf09"
+      }
+    }
+  },
+  "claudian": {
+    "2.3.25": {
+      "minAppVersion": "1.13.0",
+      "files": {
+        "main.js": {
+          "url": "https://github.com/YishenTu/claudian/releases/download/2.3.25/main.js",
+          "sha256": "82cfefe1af64807f368a6e41e10e89d38e57c77aedf8060b8a12751a6cbc731c",
+          "size": 2388924
+        },
+        "manifest.json": {
+          "url": "https://github.com/YishenTu/claudian/releases/download/2.3.25/manifest.json",
+          "sha256": "7f2d881f2b3bbd9bbf37c6090c5a88f664e3b5176d36afadd1e71b0138779336",
+          "size": 448
+        },
+        "styles.css": {
+          "url": "https://github.com/YishenTu/claudian/releases/download/2.3.25/styles.css",
+          "sha256": "93b0316492ed3c77d3a9c4549f7d355e1ffd8d9f16e25d983e53fc9ea39e3ac7",
+          "size": 155057
+        }
+      }
+    },
+    "2.3.26": {
+      "minAppVersion": "1.13.0",
+      "files": {
+        "main.js": {
+          "url": "https://github.com/YishenTu/claudian/releases/download/2.3.26/main.js",
+          "sha256": "8e99e5f8db5dc23bdf4405236152891f44b90390b5a316aee7ae99acf83344fd",
+          "size": 2390388
+        },
+        "manifest.json": {
+          "url": "https://github.com/YishenTu/claudian/releases/download/2.3.26/manifest.json",
+          "sha256": "0968e17e25c82333ff6862c979491982adfbb475d51238f11243ea24dc93948c",
+          "size": 448
+        },
+        "styles.css": {
+          "url": "https://github.com/YishenTu/claudian/releases/download/2.3.26/styles.css",
+          "sha256": "01fd8499ca1a930b8a3335c868bb1d78d2703285e8320571497b46e22c6c33c5",
+          "size": 155141
+        }
+      }
+    },
+    "2.3.27": {
+      "minAppVersion": "1.13.0",
+      "files": {
+        "main.js": {
+          "url": "https://github.com/YishenTu/claudian/releases/download/2.3.27/main.js",
+          "sha256": "ce79cb6df69db5c052f9a0c8e20b2305cede00596487f70d9540da68fb522993",
+          "size": 2390834
+        },
+        "manifest.json": {
+          "url": "https://github.com/YishenTu/claudian/releases/download/2.3.27/manifest.json",
+          "sha256": "120c1059b988a569ca8a7091d11ffcb6bc3a6a06aeef6b60dee905217805dc7c",
+          "size": 448
+        },
+        "styles.css": {
+          "url": "https://github.com/YishenTu/claudian/releases/download/2.3.27/styles.css",
+          "sha256": "01fd8499ca1a930b8a3335c868bb1d78d2703285e8320571497b46e22c6c33c5",
+          "size": 155141
+        }
+      }
+    },
+    "2.3.28": {
+      "minAppVersion": "1.13.0",
+      "files": {
+        "main.js": {
+          "url": "https://github.com/YishenTu/claudian/releases/download/2.3.28/main.js",
+          "sha256": "4b2e1818617dfefecf331f7637602db2b5b8fba68e87a45e832c483974bf2241",
+          "size": 2393690
+        },
+        "manifest.json": {
+          "url": "https://github.com/YishenTu/claudian/releases/download/2.3.28/manifest.json",
+          "sha256": "71e9716c7e1f13c808ff90d9006680bcf6faa68d79d1e52868799c72d111f9d1",
+          "size": 448
+        },
+        "styles.css": {
+          "url": "https://github.com/YishenTu/claudian/releases/download/2.3.28/styles.css",
+          "sha256": "01fd8499ca1a930b8a3335c868bb1d78d2703285e8320571497b46e22c6c33c5",
+          "size": 155141
+        }
+      }
+    },
+    "2.3.29": {
+      "minAppVersion": "1.13.0",
+      "files": {
+        "main.js": {
+          "url": "https://github.com/YishenTu/claudian/releases/download/2.3.29/main.js",
+          "sha256": "b76ff7978d3a352df551146df6b70ee380f1e9a391ecb2d79d577e961c633230",
+          "size": 2447576
+        },
+        "manifest.json": {
+          "url": "https://github.com/YishenTu/claudian/releases/download/2.3.29/manifest.json",
+          "sha256": "f9d0e64df7bb4e1697c01fa8c7bcb58bef44db363332a3a914f616f203fe8f8e",
+          "size": 448
+        },
+        "styles.css": {
+          "url": "https://github.com/YishenTu/claudian/releases/download/2.3.29/styles.css",
+          "sha256": "7fe2594cdbffb072fb41e5fc5babada185742cc7f91c20c3152195f834449b38",
+          "size": 167860
+        }
+      }
+    },
+    "2.3.30": {
+      "minAppVersion": "1.13.0",
+      "files": {
+        "main.js": {
+          "url": "https://github.com/YishenTu/claudian/releases/download/2.3.30/main.js",
+          "sha256": "ae3a3f03b8c6c845e4f12ed62fd29458cd802f1461a7c48a53c0b9cd2fcaa243",
+          "size": 2454608
+        },
+        "manifest.json": {
+          "url": "https://github.com/YishenTu/claudian/releases/download/2.3.30/manifest.json",
+          "sha256": "3a6e7b1c27eabf15635e9d24e46c87ca21e18f0ccd034dae74b413532081bfdf",
+          "size": 448
+        },
+        "styles.css": {
+          "url": "https://github.com/YishenTu/claudian/releases/download/2.3.30/styles.css",
+          "sha256": "0db18efda7132e94036ed6f062245f9196fc347837b57202320218ef2d7047d8",
+          "size": 168752
+        }
+      }
+    },
+    "2.3.32": {
+      "minAppVersion": "1.13.0",
+      "files": {
+        "main.js": {
+          "url": "https://github.com/YishenTu/claudian/releases/download/2.3.32/main.js",
+          "sha256": "86cd00e8e9681f7bd30caa00ccdd16420f1640d12f7eebbe0a557f0de6652bb7",
+          "size": 2433456
+        },
+        "manifest.json": {
+          "url": "https://github.com/YishenTu/claudian/releases/download/2.3.32/manifest.json",
+          "sha256": "80a2ae00cccd7aec52c0a10a533367df769271b28bb70f8a1e354c399971943b",
+          "size": 448
+        },
+        "styles.css": {
+          "url": "https://github.com/YishenTu/claudian/releases/download/2.3.32/styles.css",
+          "sha256": "e4578727100edac6390ec876a15a635f08cb81eb736092f045be888c413d98e2",
+          "size": 168952
+        }
+      }
+    },
+    "2.3.33": {
+      "minAppVersion": "1.13.0",
+      "files": {
+        "main.js": {
+          "url": "https://github.com/YishenTu/claudian/releases/download/2.3.33/main.js",
+          "sha256": "b26dbe8f29bf6ccb6788b4a2c33d67571e1173ebdc3529369c558ea6d0f0853e",
+          "size": 2434174
+        },
+        "manifest.json": {
+          "url": "https://github.com/YishenTu/claudian/releases/download/2.3.33/manifest.json",
+          "sha256": "5865849d47a58505a7d7ad4f0df768407a0de014cd0671fecf396b6535c4e10f",
+          "size": 448
+        },
+        "styles.css": {
+          "url": "https://github.com/YishenTu/claudian/releases/download/2.3.33/styles.css",
+          "sha256": "8e2f1026d817812768b392f32fb9314804b93bf3cd3d6a23b568aa9afe07424d",
+          "size": 169196
+        }
+      }
+    },
+    "2.3.34": {
+      "minAppVersion": "1.13.0",
+      "files": {
+        "main.js": {
+          "url": "https://github.com/YishenTu/claudian/releases/download/2.3.34/main.js",
+          "sha256": "32ef26415e61221d401bfac7b0c9093f79bff64a497a42c7f77efff9541089db",
+          "size": 2451421
+        },
+        "manifest.json": {
+          "url": "https://github.com/YishenTu/claudian/releases/download/2.3.34/manifest.json",
+          "sha256": "6a22472c987649f7845e7c68b0fe2119642721028e12b43d0cf52d9b365013ab",
+          "size": 448
+        },
+        "styles.css": {
+          "url": "https://github.com/YishenTu/claudian/releases/download/2.3.34/styles.css",
+          "sha256": "f65151d7ec3a7c3ac9d2721ca25116d8d623f539a5a77e829b3f4b9c027cc8ca",
+          "size": 171480
+        }
+      }
+    },
+    "2.3.35": {
+      "minAppVersion": "1.13.0",
+      "files": {
+        "main.js": {
+          "url": "https://github.com/YishenTu/claudian/releases/download/2.3.35/main.js",
+          "sha256": "2b0738b5e0cfdae4103c7139802d41272f553a208d52b312104628284f7b0129",
+          "size": 2462718
+        },
+        "manifest.json": {
+          "url": "https://github.com/YishenTu/claudian/releases/download/2.3.35/manifest.json",
+          "sha256": "65b699e31de73a68b52a40597fc8fc3ddf888a832087c52f0283b19218c496d0",
+          "size": 448
+        },
+        "styles.css": {
+          "url": "https://github.com/YishenTu/claudian/releases/download/2.3.35/styles.css",
+          "sha256": "bc161b6112f09c0308319abae993d2168c6ab193fc5140ee1f986cf557d9ef23",
+          "size": 171241
+        }
+      }
+    },
+    "2.3.36": {
+      "minAppVersion": "1.13.0",
+      "files": {
+        "main.js": {
+          "url": "https://github.com/YishenTu/claudian/releases/download/2.3.36/main.js",
+          "sha256": "3a0c52fad988eb4c2daccdc37e646cc2c8d4d801d3d21680bac8db49b99f52cb",
+          "size": 2430000
+        },
+        "manifest.json": {
+          "url": "https://github.com/YishenTu/claudian/releases/download/2.3.36/manifest.json",
+          "sha256": "024923e49c8377ab3c15168b51b7e36448c9a2d3d695cb7a1847474a06d3aa70",
+          "size": 448
+        },
+        "styles.css": {
+          "url": "https://github.com/YishenTu/claudian/releases/download/2.3.36/styles.css",
+          "sha256": "39ac28a4db70aaf90838fd163b47a84851e61ec9e215f07f575bd3daf16d07be",
+          "size": 171511
+        }
+      }
+    },
+    "2.3.37": {
+      "minAppVersion": "1.13.0",
+      "files": {
+        "main.js": {
+          "url": "https://github.com/YishenTu/claudian/releases/download/2.3.37/main.js",
+          "sha256": "a1156cd07be0c234b6d3304cfb63b8edc17e6042d0de5fa19eb4fcef96c9489a",
+          "size": 2492356
+        },
+        "manifest.json": {
+          "url": "https://github.com/YishenTu/claudian/releases/download/2.3.37/manifest.json",
+          "sha256": "d05950f9fe06d91e9f4096380f2175fbdd94421dabd9b56b6c5c4be32c7ef9f1",
+          "size": 448
+        },
+        "styles.css": {
+          "url": "https://github.com/YishenTu/claudian/releases/download/2.3.37/styles.css",
+          "sha256": "a580c77066f436129e62672cd8434ba513efca5be9ae3b3095adeb307a6b3b92",
+          "size": 171862
+        }
+      }
+    },
+    "2.3.38": {
+      "minAppVersion": "1.13.0",
+      "files": {
+        "main.js": {
+          "url": "https://github.com/YishenTu/claudian/releases/download/2.3.38/main.js",
+          "sha256": "81fd2943324db23551cbb85cfd8742885adc6b3ae7077752347fa68951b533d8",
+          "size": 2504710
+        },
+        "manifest.json": {
+          "url": "https://github.com/YishenTu/claudian/releases/download/2.3.38/manifest.json",
+          "sha256": "7df7abca0237eee31ca6fba907e3af475ae35a8e1915e93886e27a8806f2c428",
+          "size": 448
+        },
+        "styles.css": {
+          "url": "https://github.com/YishenTu/claudian/releases/download/2.3.38/styles.css",
+          "sha256": "659c2c4c76bea8b40943b34ec33ee6275c14053e295509a2764746976421d6ce",
+          "size": 172033
+        }
+      }
+    },
+    "2.3.39": {
+      "minAppVersion": "1.13.0",
+      "files": {
+        "main.js": {
+          "url": "https://github.com/YishenTu/claudian/releases/download/2.3.39/main.js",
+          "sha256": "b83e078d9ec099757a5fd76f714b28dcd48a254bce264e37c5f4d668e4e66b18",
+          "size": 2573199
+        },
+        "manifest.json": {
+          "url": "https://github.com/YishenTu/claudian/releases/download/2.3.39/manifest.json",
+          "sha256": "167be060da2b6af7e5a5ae5130a31c48b14c5724ca81d25ab91a9c56b3021ba3",
+          "size": 448
+        },
+        "styles.css": {
+          "url": "https://github.com/YishenTu/claudian/releases/download/2.3.39/styles.css",
+          "sha256": "1519cfe71dd4c458d7eddad2229ab2b41c09c2765465041b2e88c67774d2aea3",
+          "size": 174787
+        }
+      }
+    },
+    "2.3.40": {
+      "minAppVersion": "1.13.0",
+      "files": {
+        "main.js": {
+          "url": "https://github.com/YishenTu/claudian/releases/download/2.3.40/main.js",
+          "sha256": "6cfee448d463e150f02ee0be25ab47d58798897e1dca358d96ff9fe2536eb731",
+          "size": 2576155
+        },
+        "manifest.json": {
+          "url": "https://github.com/YishenTu/claudian/releases/download/2.3.40/manifest.json",
+          "sha256": "22fe334ec69e2a881680b38b8c4f6a3295c47bf4785db779f796f5e8bb00f757",
+          "size": 448
+        },
+        "styles.css": {
+          "url": "https://github.com/YishenTu/claudian/releases/download/2.3.40/styles.css",
+          "sha256": "3182226341a11004e3ca3a9880e36753db84aed1f45c759963277018a512e8f3",
+          "size": 177719
+        }
+      }
+    },
+    "2.3.41": {
+      "minAppVersion": "1.13.0",
+      "files": {
+        "main.js": {
+          "url": "https://github.com/YishenTu/claudian/releases/download/2.3.41/main.js",
+          "sha256": "5c4063d87d230b4a93166ef8fbf1d22acfbec5150801bd2884c3fae7f6ca5b75",
+          "size": 2600908
+        },
+        "manifest.json": {
+          "url": "https://github.com/YishenTu/claudian/releases/download/2.3.41/manifest.json",
+          "sha256": "c7f54ebb207ac1acac2bbcc4b5881f56a5cf7beff38badfd9703964707a2ded3",
+          "size": 448
+        },
+        "styles.css": {
+          "url": "https://github.com/YishenTu/claudian/releases/download/2.3.41/styles.css",
+          "sha256": "0b0d8170f5303d8e1430e333fefa2ee91b3a0af394e496b9a432c7b4d50f48c2",
+          "size": 180544
+        }
+      }
+    },
+    "2.3.42": {
+      "minAppVersion": "1.13.0",
+      "files": {
+        "main.js": {
+          "url": "https://github.com/YishenTu/claudian/releases/download/2.3.42/main.js",
+          "sha256": "8c4d986fb57257787632acfbeb1820b9075ea6e200010814f21055aaa38eb3d0",
+          "size": 2635070
+        },
+        "manifest.json": {
+          "url": "https://github.com/YishenTu/claudian/releases/download/2.3.42/manifest.json",
+          "sha256": "1bc67f44ad154ee338f1a945f519fef44e4086b85fdcf2895301341e73f41891",
+          "size": 448
+        },
+        "styles.css": {
+          "url": "https://github.com/YishenTu/claudian/releases/download/2.3.42/styles.css",
+          "sha256": "34307ee7d092849f8c0c158a47852e4fb769406bfb74da0bcc491446906f2dcb",
+          "size": 180784
+        }
+      }
+    },
+    "2.3.43": {
+      "minAppVersion": "1.13.0",
+      "files": {
+        "main.js": {
+          "url": "https://github.com/YishenTu/claudian/releases/download/2.3.43/main.js",
+          "sha256": "6fd734216e08266dac240ccb3dedabe99ea479945ce2e45f6ace30da6be6e91a",
+          "size": 2631133
+        },
+        "manifest.json": {
+          "url": "https://github.com/YishenTu/claudian/releases/download/2.3.43/manifest.json",
+          "sha256": "07027b7ba6c50b75fb06f19af42717f5291aef09b274f14bdca682613573fa6a",
+          "size": 448
+        },
+        "styles.css": {
+          "url": "https://github.com/YishenTu/claudian/releases/download/2.3.43/styles.css",
+          "sha256": "b6cce16777a9fc3846811c5efffd67f5bd8a58dff70c303eb661874cd6f97706",
+          "size": 178027
+        }
+      }
+    },
+    "2.3.44": {
+      "minAppVersion": "1.13.0",
+      "files": {
+        "main.js": {
+          "url": "https://github.com/YishenTu/claudian/releases/download/2.3.44/main.js",
+          "sha256": "f85c2f812e3849360afa548bbbf5d769789f5c0e2c1239ff6538f13f50d52481",
+          "size": 2635449
+        },
+        "manifest.json": {
+          "url": "https://github.com/YishenTu/claudian/releases/download/2.3.44/manifest.json",
+          "sha256": "f879762c0ff448f53a7694bdb3c36d7c88bbf4ac419bfee1f97df3a7bdc80d45",
+          "size": 448
+        },
+        "styles.css": {
+          "url": "https://github.com/YishenTu/claudian/releases/download/2.3.44/styles.css",
+          "sha256": "aadbac384e7ddaeecb65058f33d29793e73b9a56e4662c1f9217aa19ee0c3c95",
+          "size": 178340
+        }
+      }
+    },
+    "2.3.45": {
+      "minAppVersion": "1.13.0",
+      "files": {
+        "main.js": {
+          "url": "https://github.com/YishenTu/claudian/releases/download/2.3.45/main.js",
+          "sha256": "c0a159d948fa4b564a49f671e7e2e1756164b850621dc0cbb8fa53d77b61a289",
+          "size": 2639109
+        },
+        "manifest.json": {
+          "url": "https://github.com/YishenTu/claudian/releases/download/2.3.45/manifest.json",
+          "sha256": "262990c6b11c899fb939b8534ec17d73a30a39cbe7d334726689bcf9b85c3976",
+          "size": 448
+        },
+        "styles.css": {
+          "url": "https://github.com/YishenTu/claudian/releases/download/2.3.45/styles.css",
+          "sha256": "aadbac384e7ddaeecb65058f33d29793e73b9a56e4662c1f9217aa19ee0c3c95",
+          "size": 178340
+        }
+      }
+    },
+    "2.3.46": {
+      "minAppVersion": "1.13.0",
+      "files": {
+        "main.js": {
+          "url": "https://github.com/YishenTu/claudian/releases/download/2.3.46/main.js",
+          "sha256": "538530200e659dc6eb67404babb0532d04c0bd9ab11373ff474d3bd7a3efbb1a",
+          "size": 2646742
+        },
+        "manifest.json": {
+          "url": "https://github.com/YishenTu/claudian/releases/download/2.3.46/manifest.json",
+          "sha256": "525c3add48bd410faff3fd73e483043ee61a3b6800a0d0c92e46da9312f8e8a2",
+          "size": 448
+        },
+        "styles.css": {
+          "url": "https://github.com/YishenTu/claudian/releases/download/2.3.46/styles.css",
+          "sha256": "09c06747646bcf5b600c532c7f01fb47b884ce3015c88785e7555f325716ac9d",
+          "size": 179598
+        }
+      }
+    },
+    "2.3.47": {
+      "minAppVersion": "1.13.0",
+      "files": {
+        "main.js": {
+          "url": "https://github.com/YishenTu/claudian/releases/download/2.3.47/main.js",
+          "sha256": "a9ec402c92e8f3355a75acb1de130c8bd4a88b8f9abf1c9cca66c9faae70b282",
+          "size": 2679378
+        },
+        "manifest.json": {
+          "url": "https://github.com/YishenTu/claudian/releases/download/2.3.47/manifest.json",
+          "sha256": "2bbf32eb8fe48fa4bb17659b922516e16e33c06be493127b9c445d8aefb54f51",
+          "size": 448
+        },
+        "styles.css": {
+          "url": "https://github.com/YishenTu/claudian/releases/download/2.3.47/styles.css",
+          "sha256": "ba0612b415d24fd1d8557553d12060d3885425f9806d29b0966d723445219caa",
+          "size": 183838
+        }
+      }
+    },
+    "2.3.48": {
+      "minAppVersion": "1.13.0",
+      "files": {
+        "main.js": {
+          "url": "https://github.com/YishenTu/claudian/releases/download/2.3.48/main.js",
+          "sha256": "9296dcadbe7782a5fb2699f5229d3043c9dce70e576a1dad7ae4e5fcd01e7faf",
+          "size": 2689417
+        },
+        "manifest.json": {
+          "url": "https://github.com/YishenTu/claudian/releases/download/2.3.48/manifest.json",
+          "sha256": "4de42324bee4b577cbbf8497388643ec49892db8e533461bf2a9f7ae28bf9c17",
+          "size": 448
+        },
+        "styles.css": {
+          "url": "https://github.com/YishenTu/claudian/releases/download/2.3.48/styles.css",
+          "sha256": "2f9c6db5dd0f226d428a5363fc26491fd90b5c06b48cdee9580a948ecaf0d79e",
+          "size": 184078
+        }
+      }
+    },
+    "2.3.49": {
+      "minAppVersion": "1.13.0",
+      "files": {
+        "main.js": {
+          "url": "https://github.com/YishenTu/claudian/releases/download/2.3.49/main.js",
+          "sha256": "d162fb0f4ec603d52a68e47b070a546bf0d48794017c833e34fb8cce006f6658",
+          "size": 2700312
+        },
+        "manifest.json": {
+          "url": "https://github.com/YishenTu/claudian/releases/download/2.3.49/manifest.json",
+          "sha256": "a167aa9d7488080c21c4d8fc3aa04ccd7029d6b870349c2c4748bb4caf2bf5af",
+          "size": 448
+        },
+        "styles.css": {
+          "url": "https://github.com/YishenTu/claudian/releases/download/2.3.49/styles.css",
+          "sha256": "2f9c6db5dd0f226d428a5363fc26491fd90b5c06b48cdee9580a948ecaf0d79e",
+          "size": 184078
+        }
+      }
+    }
+  }
+}

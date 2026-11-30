@@ -1,0 +1,74 @@
+name: Bug report
+description: A problem that goes away with Chat panel toggle turned off, a floating chat box that appears unasked, or "Enable zen mode" not restored when the plugin is turned off or uninstalled.
+labels:
+  - bug
+body:
+  - type: markdown
+    attributes:
+      value: |
+        This report is public. Leave out note text, file and folder names, and paths, here and in anything you attach, even where a notice or an error shows them. Describe them instead, for example "a note in a pop-out window".
+  - type: input
+    id: plugin-version
+    attributes:
+      label: Chat panel toggle version
+      description: Settings → Community plugins shows each plugin's version beside its name.
+      placeholder: x.y.z
+    validations:
+      required: true
+  - type: input
+    id: claudian-version
+    attributes:
+      label: Claudian version
+      placeholder: x.y.z
+    validations:
+      required: true
+  - type: input
+    id: obsidian-version
+    attributes:
+      label: Obsidian version and installer version
+      description: Settings → General shows both at the top.
+      placeholder: x.y.z, installer x.y.z
+    validations:
+      required: true
+  - type: input
+    id: os
+    attributes:
+      label: Operating system and its version
+      description: On Linux, also the desktop environment and its display server, X11 or Wayland.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: Where the chat and the note were (a sidebar, the main area, or a pop-out window), which window was in front, and how you ran each command (the command palette, or which hotkey).
+      placeholder: |
+        1.
+        2.
+        3.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What you expected
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: What happened
+    validations:
+      required: true
+  - type: textarea
+    id: notice
+    attributes:
+      label: Notice shown
+      description: Its text, word for word.
+      render: text
+  - type: textarea
+    id: console
+    attributes:
+      label: Console error
+      description: For a notice beginning "Chat panel toggle could not" or "Chat panel toggle failed", any error logged with it in the Console tab of the main window's developer tools (Ctrl+Shift+I, or Cmd+Option+I on macOS, with the main window in front).
+      render: text

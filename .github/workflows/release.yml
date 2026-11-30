@@ -1,0 +1,252 @@
+name: Release
+
+on:
+  push:
+    # Obsidian fetches the release whose tag is the manifest's version, with no prefix.
+    tags: ['[0-9]+.[0-9]+.[0-9]+']
+
+permissions: {}
+
+jobs:
+  gate:
+    name: Every check passed on the tagged commit, on main or as a pull request's head on main's tip
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      # The commit comparison and the list of ci.yml's runs.
+      contents: read
+      actions: read
+    steps:
+      - name: Check that ci.yml passed on the commit, pushed to main or as a pull request's head
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # A release comes from main, or from a pull request into it merged once the release is published,
+          # since clients read the manifest on main.
+          status="$(gh api "repos/$GITHUB_REPOSITORY/compare/main...$GITHUB_SHA" --jq .status)"
+          case "$status" in
+            behind | identical) runs="event=push&branch=main" ;;
+            ahead) runs="event=pull_request" ;;
+            *)
+              echo "The tagged commit is neither on main nor based on its tip ($status)." >&2
+              exit 1
+              ;;
+          esac
+          # ci.yml's run holds the checks this workflow does not repeat: the directory's scanner, the lint rules from
+          # eslint-plugin-obsidianmd's master, mutation testing, and the workflow linters, beside the full matrix.
+          query="head_sha=$GITHUB_SHA&$runs&status=success"
+          found="$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs?$query" --jq .total_count)"
+          test "$found" -ge 1
+
+  check:
+    name: Version, changelog, format, lint, types, unit tests, build, reproducibility
+    needs: gate
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    outputs:
+      main: ${{ steps.main.outputs.sha256 }}
+      manifest: ${{ steps.manifest.outputs.sha256 }}
+    steps:
+      # github.sha in every checkout, not the tag, which can move after the push that started this run.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 26
+          package-manager-cache: false
+      # Before the installs, so that a tag the release files disagree with fails in seconds.
+      - run: node scripts/release-check.mjs "$GITHUB_REF_NAME"
+      # The manifest as committed, hashed before anything is installed.
+      - id: manifest
+        run: echo "sha256=$(sha256sum manifest.json | cut -d ' ' -f 1)" >> "$GITHUB_OUTPUT"
+      - run: npm ci --ignore-scripts
+      - run: npm ci --ignore-scripts --prefix tools
+      - run: npm ci --ignore-scripts --prefix e2e
+      - run: npm run check
+      - id: main
+        run: echo "sha256=$(sha256sum main.js | cut -d ' ' -f 1)" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: main.js
+          path: main.js
+          if-no-files-found: error
+          retention-days: 7
+
+  plan:
+    name: Plan the end-to-end cells
+    needs: gate
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    outputs:
+      cells: ${{ steps.cells.outputs.cells }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 26
+          package-manager-cache: false
+      - id: cells
+        run: node e2e/cells.mjs matrix >> "$GITHUB_OUTPUT"
+
+  e2e:
+    name: End to end, ${{ matrix.name }}
+    needs: [check, plan]
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(needs.plan.outputs.cells) }}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 25
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 26
+          package-manager-cache: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: main.js
+          path: ${{ runner.temp }}/subject
+      - name: Check that the artefact holds only the main.js the check job tested, and put it in place
+        shell: bash
+        env:
+          EXPECTED: ${{ needs.check.outputs.main }}
+        run: node scripts/subject.mjs "$RUNNER_TEMP/subject" . main.js="$EXPECTED"
+      - uses: $/.github/actions/e2e
+        with:
+          app: ${{ matrix.app }}
+          installer: ${{ matrix.installer }}
+          claudian: ${{ matrix.claudian }}
+          claudian-update: ${{ matrix.update }}
+          order: ${{ matrix.order }}
+      - if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: e2e-logs-${{ strategy.job-index }}
+          path: e2e/logs
+          retention-days: 7
+
+  reproducible:
+    # Clean checkouts that install as the release job does: what they build is what the release may hold.
+    name: Reproducible build on Node ${{ matrix.node }}
+    needs: check
+    strategy:
+      matrix:
+        node: [22, 24, 26]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: ${{ matrix.node }}
+          package-manager-cache: false
+      - run: npm ci --ignore-scripts --omit=peer
+      - name: Check that node_modules holds esbuild and its binary alone
+        run: |
+          npm --version
+          installed="$(find node_modules -name package.json | LC_ALL=C sort | paste -sd ' ' -)"
+          echo "$installed"
+          test "$installed" = 'node_modules/@esbuild/linux-x64/package.json node_modules/esbuild/package.json'
+      - run: npm run build
+      - name: Compare with the checked build and manifest
+        env:
+          MAIN: ${{ needs.check.outputs.main }}
+          MANIFEST: ${{ needs.check.outputs.manifest }}
+        run: |
+          sha256sum main.js manifest.json
+          test "$(sha256sum main.js | cut -d ' ' -f 1)" = "$MAIN"
+          test "$(sha256sum manifest.json | cut -d ' ' -f 1)" = "$MANIFEST"
+
+  attest:
+    # The only job that can sign runs no checkout and no build tool: it attests, by value, the two digests
+    # that every test ran on and that three clean builds reproduced. It comes before the draft, so that no
+    # release can be drafted, and then published, without its attestation.
+    name: Attest the release assets
+    needs: [check, e2e, reproducible]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      # actions/attest: the OIDC token that Sigstore exchanges for a certificate naming this workflow and tag.
+      id-token: write
+      # actions/attest: stores the attestation where gh attestation verify looks for it.
+      attestations: write
+    steps:
+      - name: List the checked digests
+        env:
+          MAIN: ${{ needs.check.outputs.main }}
+          MANIFEST: ${{ needs.check.outputs.manifest }}
+        run: printf '%s  main.js\n%s  manifest.json\n' "$MAIN" "$MANIFEST" | tee "$RUNNER_TEMP/checksums.txt"
+      - uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-checksums: ${{ runner.temp }}/checksums.txt
+
+  release:
+    # The only job that can write to the repository. From the jobs before it, which between them run Claudian,
+    # Obsidian, and the test tools, it takes the two attested digests alone, and drafts its own build and its own
+    # checkout's manifest only if they match.
+    name: Draft the release
+    needs: [check, e2e, reproducible, attest]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      # gh release create: the draft and its two assets.
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 26
+          package-manager-cache: false
+      - name: Check the version and extract the release notes
+        run: node scripts/release-check.mjs "$GITHUB_REF_NAME" "$RUNNER_TEMP/notes.md"
+      # esbuild and its binary alone, the one package that runs beside this permission: --omit=peer leaves out
+      # Obsidian's typings, the root's peer dependency, with all they bring.
+      - run: npm ci --ignore-scripts --omit=peer
+      - name: Check that node_modules holds esbuild and its binary alone
+        run: |
+          npm --version
+          installed="$(find node_modules -name package.json | LC_ALL=C sort | paste -sd ' ' -)"
+          echo "$installed"
+          test "$installed" = 'node_modules/@esbuild/linux-x64/package.json node_modules/esbuild/package.json'
+      - run: npm run build
+      - name: Compare with the attested digests
+        env:
+          MAIN: ${{ needs.check.outputs.main }}
+          MANIFEST: ${{ needs.check.outputs.manifest }}
+        run: |
+          sha256sum main.js manifest.json
+          test "$(sha256sum main.js | cut -d ' ' -f 1)" = "$MAIN"
+          test "$(sha256sum manifest.json | cut -d ' ' -f 1)" = "$MANIFEST"
+      # A draft, published by hand once checked, since a published release can no longer change. The release
+      # follows the tag, so the tag must still name the commit built here; without --target, the token needs
+      # no permission over workflows.
+      - name: Draft the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          test "$(gh api "repos/$GITHUB_REPOSITORY/commits/refs/tags/$GITHUB_REF_NAME" --jq .sha)" = "$(git rev-parse HEAD)"
+          gh release create "$GITHUB_REF_NAME" main.js manifest.json --repo "$GITHUB_REPOSITORY" \
+            --draft --verify-tag --title "$GITHUB_REF_NAME" --notes-file "$RUNNER_TEMP/notes.md"

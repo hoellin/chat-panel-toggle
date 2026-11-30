@@ -1,0 +1,9 @@
+node_modules/
+/main.js
+/coverage/
+/reports/
+/.stryker-tmp/
+/e2e/.cache/
+/e2e/logs/
+.DS_Store
+.eslint-master/

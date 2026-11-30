@@ -1,0 +1,9 @@
+{
+  "id": "e2e-probe",
+  "name": "End-to-end probe",
+  "version": "1.0.0",
+  "minAppVersion": "1.13.4",
+  "description": "Counts Claudian's floating boxes and records notices for the end-to-end tests.",
+  "author": "Tristan Hoellinger",
+  "isDesktopOnly": true
+}
