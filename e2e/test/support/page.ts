@@ -7,7 +7,7 @@
 
 import { readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
-import { env, stdout } from 'node:process';
+import { env, platform, stdout } from 'node:process';
 import { fileURLToPath } from 'node:url';
 
 import { browser, expect } from '@wdio/globals';
@@ -234,6 +234,14 @@ const MAIN_WINDOW = { width: 1280, height: 1024 } as const;
 const RESIZE_READING_MS = 100;
 /** How many readings at most, 4 s in all: a window that never settles delays a start no longer than that. */
 const RESIZE_READINGS = 40;
+
+/** The main window's inner size, which a failure names when a narrow window would explain it. */
+export async function mainWindowInside(): Promise<string> {
+  return browser.executeObsidian(({ app }) => {
+    const { win } = app.workspace.containerEl;
+    return `${String(win.innerWidth)}x${String(win.innerHeight)}`;
+  });
+}
 
 /**
  * Asks the main window to take the size the suite assumes, and prints what the screen and the window measure, for
@@ -848,6 +856,7 @@ export async function press(modifiers: readonly Modifier[], key: KeyVector, opti
   await address(target);
   // The protocol delivers a key event to the page addressed whether or not it has the keyboard; a real one does not.
   if (!(await browser.execute(() => document.hasFocus()))) throw new Error(`the ${target} window lacks the keyboard`);
+  await ignoreMenuShortcuts();
   dispatchedAt ??= Date.now();
   await holdQueue();
   try {
@@ -855,6 +864,18 @@ export async function press(modifiers: readonly Modifier[], key: KeyVector, opti
   } finally {
     await releaseQueue();
   }
+}
+
+/**
+ * Tells the window addressed to keep its key events from the application menu. On macOS, Electron offers the menu
+ * each key event the page leaves unhandled, and macOS 26 at times answers one sent with Control held, alone or with
+ * Shift, by tiling the window to half its screen, too narrow for Claudian's dual-pane layout.
+ */
+async function ignoreMenuShortcuts(): Promise<void> {
+  if (platform !== 'darwin') return;
+  await browser.execute(() => {
+    window.electronWindow?.webContents.setIgnoreMenuShortcuts(true);
+  });
 }
 
 /** Sends a chord's key events, the modifiers first and last, with the key repeating when held. */
@@ -902,20 +923,24 @@ export async function writeHotkeys(hotkeys: Readonly<Record<string, readonly Bin
 
 /**
  * Claudian's own uncaught errors, tolerated since CI has no Claude CLI; the releases tested raise none. Any other
- * uncaught error fails a test, bar two exemptions that are not Claudian's: the reports dropBareUncaught drops on the
- * installers below, and Chromium's report of a ResizeObserver loop, which marks no fault and which the probe, telling
- * it by its message, cancels in every window.
+ * uncaught error fails a test, bar two exemptions that are not Claudian's: the reports dropTeardownReports drops on
+ * the installers below, and Chromium's report of a ResizeObserver loop, which marks no fault and which the probe,
+ * telling it by its message, cancels in every window.
  */
 const EXPECTED_ERRORS: readonly RegExp[] = [];
 
-/** Chromium's report of an exception it can give no message or place for. */
-const BARE_UNCAUGHT = /^\S+ 0:0 Uncaught$/;
-
 /**
- * The installers on which Obsidian is known to log such reports, which reach no error listener in any window, as it
- * tears down its settings window or a pop-out window, though not at every closing.
+ * What the log holds, on the installers below, once Obsidian has torn down its settings window or a pop-out window,
+ * though not after every closing: reports of an exception that Chromium gives no message or place for, which reach
+ * no error listener in any window, and at times an error of Obsidian's own, a call on the window already gone.
  */
-const BARE_UNCAUGHT_INSTALLERS: readonly string[] = ['1.5.11'];
+const TEARDOWN_REPORTS: readonly RegExp[] = [
+  /^\S+ 0:0 Uncaught$/,
+  /^\S+\/app\.js \d+:\d+ Uncaught TypeError: \w+\.webContents\.getZoomFactor is not a function$/,
+];
+
+/** The installers on which Obsidian is known to log them. */
+const TEARDOWN_REPORT_INSTALLERS: readonly string[] = ['1.5.11'];
 
 /** Chromium's mark of an error nothing caught and Obsidian's of a plugin it failed to load. */
 const UNCAUGHT = /Uncaught|Plugin failure/;
@@ -973,21 +998,24 @@ export async function expectNoUncaughtErrors(): Promise<void> {
 }
 
 /**
- * Drops the browser-log entries that report an exception with no message or place, for a window's closing, the only
- * step known to log them, which `step` names and whose caller judges the log first. It prints how many it dropped, so
- * that a run shows where they arise. On an installer not known to log them it drops nothing, and they fail the test.
- * The plugin's own errors carry their message and stack.
+ * Drops those reports from the log for a window's closing, the only step known to log them, which `step` names and
+ * whose caller judges the log first. It prints how many it dropped, so that a run shows where they arise. On an
+ * installer not known to log them it drops nothing, and they fail the test. None can be the plugin's: an error
+ * raised in its code names it in the first frame of its stack.
  */
-export async function dropBareUncaught(step: string): Promise<void> {
+export async function dropTeardownReports(step: string): Promise<void> {
   const installer = selected('installer');
   if (typeof installer !== 'string') throw new Error('selection.json names no installer');
-  if (!BARE_UNCAUGHT_INSTALLERS.includes(installer)) return;
+  if (!TEARDOWN_REPORT_INSTALLERS.includes(installer)) return;
   await readLog();
-  const kept = logged.filter((entry) => !BARE_UNCAUGHT.test(messageOf(entry) ?? ''));
+  const kept = logged.filter((entry) => {
+    const message = messageOf(entry) ?? '';
+    return !TEARDOWN_REPORTS.some((pattern) => pattern.test(message));
+  });
   const dropped = logged.length - kept.length;
   logged.splice(0, logged.length, ...kept);
   if (dropped > 0) {
-    stdout.write(`Dropped ${String(dropped)} bare exception reports as ${step}, in "${currentTest}"\n`);
+    stdout.write(`Dropped ${String(dropped)} teardown reports as ${step}, in "${currentTest}"\n`);
   }
 }
 
@@ -1108,7 +1136,7 @@ export function checkEveryTest(): void {
 /**
  * Starts a test from a known state: no chat or pop-out window, zen off, no temporary hide, sidebars
  * collapsed, the cursor in the note, and no notice. A pop-out window closes as the settings window does: with the log
- * judged first, and the bare exception reports of its teardown dropped once it is gone.
+ * judged first, and the reports of its teardown dropped once it is gone.
  */
 export async function resetWorkspace(): Promise<void> {
   await address('main');
@@ -1161,7 +1189,7 @@ export async function resetWorkspace(): Promise<void> {
     await browser.waitUntil(async () => (await browser.getWindowHandles()).length === 1, {
       timeoutMsg: 'a pop-out window is still open after the reset',
     });
-    await dropBareUncaught('a pop-out window closed');
+    await dropTeardownReports('a pop-out window closed');
   }
 }
 

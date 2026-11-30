@@ -32,6 +32,7 @@ declare global {
       isFocused(): boolean;
       show(): void;
       setBounds(bounds: { x: number; y: number; width: number; height: number }): void;
+      readonly webContents: { setIgnoreMenuShortcuts(ignore: boolean): void };
     };
   }
 }
