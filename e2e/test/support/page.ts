@@ -5,9 +5,10 @@
 // Obsidian and travels as source text, so each one is self-contained. Observations reach every
 // window through Obsidian's workspace, whatever window WebDriver addresses.
 
-import { readFileSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
+import { readFileSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
-import { env, stdout } from 'node:process';
+import { env, platform, stdout } from 'node:process';
 import { fileURLToPath } from 'node:url';
 
 import { browser, expect } from '@wdio/globals';
@@ -219,10 +220,153 @@ export async function settled(): Promise<void> {
  * on macOS focusing a window does not.
  */
 export async function bringToFront(): Promise<void> {
-  await browser.executeObsidian(({ app }) => {
+  mark('bringToFront');
+  const shown = await browser.executeObsidian(({ app }) => {
     const { electronWindow } = app.workspace.containerEl.win;
-    if (electronWindow?.isFocused() === false) electronWindow.show();
+    if (electronWindow?.isFocused() === false) {
+      electronWindow.show();
+      return true;
+    }
+    return false;
   });
+  mark(shown ? 'show() returned' : 'the window had the keyboard');
+}
+
+/** The harness's latest actions on the window, each with its time, for a run in which the window changes size. */
+const timeline: string[] = [];
+/** How many actions the timeline keeps: more than two chords with their repeats. */
+const TIMELINE_LENGTH = 300;
+
+function mark(action: string): void {
+  timeline.push(`${new Date().toISOString().slice(11, 23)} ${action}`);
+  if (timeline.length > TIMELINE_LENGTH) timeline.shift();
+}
+
+/** How long a system tool may take before the diagnosis goes on without it: Swift compiles its script first. */
+const SCREEN_TOOL_MS = 120_000;
+/** Lists what the window server shows, front to back, and the application in front; it needs no permission. */
+const WINDOW_LIST = `import AppKit
+import CoreGraphics
+let listed = CGWindowListCopyWindowInfo([.optionOnScreenOnly], kCGNullWindowID) as? [[String: Any]] ?? []
+for window in listed {
+  let owner = window[kCGWindowOwnerName as String] ?? "?"
+  let layer = window[kCGWindowLayer as String] ?? "?"
+  let name = window[kCGWindowName as String] ?? ""
+  let bounds = window[kCGWindowBounds as String] ?? "?"
+  print("\\(owner) | layer \\(layer) | \\(name) | \\(bounds)")
+}
+print("in front: \\(NSWorkspace.shared.frontmostApplication?.localizedName ?? "?")")
+`;
+let screensDescribed = 0;
+
+/** On macOS, keeps a capture of the runner's screen with the logs and prints every window the system shows. */
+function describeScreen(when: string): void {
+  if (platform !== 'darwin') return;
+  const run = (file: string, args: readonly string[]): string => {
+    try {
+      return execFileSync(file, args, { encoding: 'utf8', timeout: SCREEN_TOOL_MS, stdio: ['ignore', 'pipe', 'pipe'] });
+    } catch (error) {
+      return `failed: ${String(error)}`;
+    }
+  };
+  screensDescribed += 1;
+  const logs = join(e2eDir, 'logs');
+  const captured = run('/usr/sbin/screencapture', ['-x', join(logs, `screen-${String(screensDescribed)}.png`)]);
+  const script = join(logs, 'windows.swift');
+  writeFileSync(script, WINDOW_LIST);
+  stdout.write(`Screen ${String(screensDescribed)}, ${when}: capture ${captured === '' ? 'kept' : captured}\n`);
+  stdout.write(`macOS ${run('/usr/bin/sw_vers', ['-productVersion']).trim()}; windows, front to back:\n`);
+  stdout.write(`${run('/usr/bin/swift', [script])}\n`);
+  stdout.write(`Window manager settings:\n${run('/usr/bin/defaults', ['read', 'com.apple.WindowManager'])}\n`);
+}
+
+/** What Electron says of each of Obsidian's windows and of the displays, and each change of the main window's size. */
+async function electronState(): Promise<string> {
+  return browser.executeObsidian(({ app }) => {
+    const { win } = app.workspace.containerEl;
+    const get = (target: unknown, key: string): unknown => {
+      if ((typeof target !== 'object' && typeof target !== 'function') || target === null) return undefined;
+      const value: unknown = Reflect.get(target, key);
+      return value;
+    };
+    const call = (target: unknown, key: string, ...args: unknown[]): unknown => {
+      const method = get(target, key);
+      if (typeof method !== 'function') return undefined;
+      const result: unknown = Reflect.apply(method, target, args);
+      return result;
+    };
+    const electron = get(win, 'electron') ?? call(win, 'require', 'electron');
+    const remote = get(electron, 'remote');
+    const all = call(get(remote, 'BrowserWindow'), 'getAllWindows');
+    const windows = (Array.isArray(all) ? all : []).map((one: unknown) => ({
+      title: call(one, 'getTitle'),
+      bounds: call(one, 'getBounds'),
+      visible: call(one, 'isVisible'),
+      focused: call(one, 'isFocused'),
+      fullScreen: call(one, 'isFullScreen'),
+      maximised: call(one, 'isMaximized'),
+    }));
+    const displays = call(get(remote, 'screen'), 'getAllDisplays');
+    return JSON.stringify({ remote: remote !== undefined, windows, displays, resizes: get(win, 'e2eResizes') });
+  });
+}
+
+/** Tries, one after another, the calls that might give the main window its size back, and says what each left. */
+async function restoreAttempts(): Promise<string> {
+  return browser.executeObsidian(async ({ app }, size) => {
+    const { win } = app.workspace.containerEl;
+    const target = win.electronWindow;
+    if (!target) return 'the main window has no Electron window';
+    const state = (): string =>
+      `inside ${String(win.innerWidth)}x${String(win.innerHeight)}, ` +
+      `bounds ${JSON.stringify(target.getBounds())}, normal bounds ${JSON.stringify(target.getNormalBounds())}, ` +
+      `sizes from ${JSON.stringify(target.getMinimumSize())} to ${JSON.stringify(target.getMaximumSize())}, ` +
+      `full screen ${String(target.isFullScreen())}, simple full screen ${String(target.isSimpleFullScreen())}, ` +
+      `maximised ${String(target.isMaximized())}, minimised ${String(target.isMinimized())}, ` +
+      `visible ${String(target.isVisible())}, focused ${String(target.isFocused())}, ` +
+      `resizable ${String(target.isResizable())}`;
+    const attempts: readonly (readonly [string, () => void])[] = [
+      [
+        'setFullScreen(false)',
+        () => {
+          target.setFullScreen(false);
+        },
+      ],
+      [
+        'unmaximize()',
+        () => {
+          target.unmaximize();
+        },
+      ],
+      [
+        'setSize to the width asked for',
+        () => {
+          target.setSize(size.width, win.screen.availHeight);
+        },
+      ],
+      [
+        'setBounds to the screen',
+        () => {
+          target.setBounds({ x: 0, y: 0, width: win.screen.availWidth, height: win.screen.availHeight });
+        },
+      ],
+      [
+        'setBounds as at the start',
+        () => {
+          target.setBounds({ x: 0, y: 0, width: size.width, height: size.height });
+        },
+      ],
+    ];
+    const lines = [`Found: ${state()}`];
+    for (const [name, attempt] of attempts) {
+      attempt();
+      await new Promise<void>((resolve) => {
+        win.setTimeout(resolve, 1500);
+      });
+      lines.push(`After ${name}: ${state()}`);
+    }
+    return lines.join('\n');
+  }, MAIN_WINDOW);
 }
 
 /**
@@ -251,6 +395,16 @@ export async function mainWindowInside(): Promise<string> {
  * whoever reads a run: Obsidian opens its window at most 1024 px wide, within what the desktop leaves it.
  */
 async function sizeMainWindow(): Promise<void> {
+  mark('sizeMainWindow');
+  await browser.executeObsidian(({ app }) => {
+    const { win } = app.workspace.containerEl;
+    if (Reflect.get(win, 'e2eResizes') !== undefined) return;
+    const seen: string[] = [];
+    Reflect.set(win, 'e2eResizes', seen);
+    win.addEventListener('resize', () => {
+      seen.push(`${new Date().toISOString().slice(11, 23)} ${String(win.innerWidth)}x${String(win.innerHeight)}`);
+    });
+  });
   const measured = await browser.executeObsidian(
     async ({ app }, size, readings, readingMs) => {
       const { win } = app.workspace.containerEl;
@@ -279,6 +433,7 @@ async function sizeMainWindow(): Promise<void> {
     RESIZE_READING_MS,
   );
   sizedInside = await mainWindowInside();
+  mark(`sizeMainWindow left ${sizedInside}`);
   stdout.write(`Main window: ${measured}\n`);
 }
 
@@ -872,8 +1027,9 @@ export async function press(modifiers: readonly Modifier[], key: KeyVector, opti
 /** Sends a chord's key events, the modifiers first and last, with the key repeating when held. */
 async function sendChord(modifiers: readonly Modifier[], key: KeyVector, held: boolean): Promise<void> {
   let bits = 0;
-  const send = (type: string, vector: KeyVector, repeat = false): Promise<unknown> =>
-    browser.sendCommandAndGetResult('Input.dispatchKeyEvent', {
+  const send = async (type: string, vector: KeyVector, repeat = false): Promise<void> => {
+    mark(`${type} ${vector.code}, modifiers ${String(bits)}${repeat ? ', repeated' : ''}`);
+    await browser.sendCommandAndGetResult('Input.dispatchKeyEvent', {
       type,
       modifiers: bits,
       key: vector.key,
@@ -882,6 +1038,8 @@ async function sendChord(modifiers: readonly Modifier[], key: KeyVector, held: b
       nativeVirtualKeyCode: vector.keyCode,
       autoRepeat: repeat,
     });
+    mark('sent');
+  };
   for (const modifier of modifiers) {
     bits |= MODIFIER_BITS[modifier];
     await send('rawKeyDown', MODIFIER_KEYS[modifier]);
@@ -1104,9 +1262,12 @@ export function checkEveryTest(): void {
     mainHandle = await browser.getWindowHandle();
     addressed = 'main';
     await sizeMainWindow();
+    describeScreen('at the start of a spec file');
+    stdout.write(`Electron: ${await electronState()}\n`);
   });
   beforeEach(function () {
     currentTest = this.currentTest?.fullTitle() ?? '';
+    mark(`test: ${currentTest}`);
     dispatchedAt = undefined;
   });
   afterEach(async function () {
@@ -1179,6 +1340,10 @@ export async function resetWorkspace(): Promise<void> {
   // A macOS runner once left the window half as wide as asked, too narrow for Claudian's dual-pane layout.
   if ((await mainWindowInside()) !== sizedInside) {
     stdout.write(`Main window found resized, in "${currentTest}"\n`);
+    describeScreen('with the main window found resized');
+    stdout.write(`Timeline:\n${timeline.join('\n')}\n`);
+    stdout.write(`Electron: ${await electronState()}\n`);
+    stdout.write(`${await restoreAttempts()}\n`);
     await sizeMainWindow();
   }
   if (popout) {

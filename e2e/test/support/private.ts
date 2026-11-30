@@ -32,6 +32,19 @@ declare global {
       isFocused(): boolean;
       show(): void;
       setBounds(bounds: { x: number; y: number; width: number; height: number }): void;
+      getBounds(): unknown;
+      getNormalBounds(): unknown;
+      getMinimumSize(): unknown;
+      getMaximumSize(): unknown;
+      isFullScreen(): boolean;
+      isSimpleFullScreen(): boolean;
+      isMaximized(): boolean;
+      isMinimized(): boolean;
+      isVisible(): boolean;
+      isResizable(): boolean;
+      setFullScreen(flag: boolean): void;
+      unmaximize(): void;
+      setSize(width: number, height: number): void;
     };
   }
 }
