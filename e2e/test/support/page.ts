@@ -581,6 +581,11 @@ async function enabledPlugins(): Promise<string[]> {
 let mainHandle = '';
 /** The window WebDriver addresses, which receives the key events press() sends. */
 let addressed: 'main' | 'popout' = 'main';
+/**
+ * The closing of the last window to close since Obsidian started, as dropTeardownReports named it: reports of its
+ * teardown may still arrive.
+ */
+let closedWindow: string | undefined;
 
 /** Makes WebDriver address the main window or the one pop-out window open. */
 async function address(target: 'main' | 'popout'): Promise<void> {
@@ -652,6 +657,8 @@ export async function restartObsidian(restart: Restart = {}): Promise<void> {
   await saveLayout();
   if (plugins === undefined) await browser.reloadObsidian();
   else await browser.reloadObsidian({ plugins: [...plugins] });
+  // The windows of the Obsidian that stopped report nothing more.
+  closedWindow = undefined;
   mainHandle = await mainWindowHandle();
   addressed = 'main';
   await sizeMainWindow();
@@ -993,13 +1000,15 @@ export async function takeLog(): Promise<unknown[]> {
 
 /** Fails on any browser-log entry that uncaughtMessages reports. */
 export async function expectNoUncaughtErrors(): Promise<void> {
+  if (closedWindow !== undefined) await dropTeardownReports(closedWindow);
   await readLog();
   expect(uncaughtMessages(logged.splice(0))).toEqual([]);
 }
 
 /**
  * Drops those reports from the log for a window's closing, the only step known to log them, which `step` names and
- * whose caller judges the log first. It prints how many it dropped, so that a run shows where they arise. On an
+ * whose caller judges the log first. Some arrive after this drop: until Obsidian restarts, expectNoUncaughtErrors
+ * repeats it before each judgement. It prints how many it dropped, so that a run shows where they arise. On an
  * installer not known to log them it drops nothing, and they fail the test. None can be the plugin's: an error
  * raised in its code names it in the first frame of its stack.
  */
@@ -1007,6 +1016,7 @@ export async function dropTeardownReports(step: string): Promise<void> {
   const installer = selected('installer');
   if (typeof installer !== 'string') throw new Error('selection.json names no installer');
   if (!TEARDOWN_REPORT_INSTALLERS.includes(installer)) return;
+  closedWindow = step;
   await readLog();
   const kept = logged.filter((entry) => {
     const message = messageOf(entry) ?? '';
@@ -1015,7 +1025,7 @@ export async function dropTeardownReports(step: string): Promise<void> {
   const dropped = logged.length - kept.length;
   logged.splice(0, logged.length, ...kept);
   if (dropped > 0) {
-    stdout.write(`Dropped ${String(dropped)} teardown reports as ${step}, in "${currentTest}"\n`);
+    stdout.write(`Dropped ${String(dropped)} teardown reports since ${step}, in "${currentTest}"\n`);
   }
 }
 
