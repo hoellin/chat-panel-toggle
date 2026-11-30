@@ -220,6 +220,16 @@ export async function settled(): Promise<void> {
  * on macOS focusing a window does not.
  */
 export async function bringToFront(): Promise<void> {
+  if (!broughtToFront && Number(env.GITHUB_RUN_NUMBER) % 2 === 1) {
+    // Every other run takes the keyboard from the window first, to learn whether showing it is what resizes it.
+    await browser.executeObsidian(({ app }) => {
+      app.workspace.containerEl.win.electronWindow?.blur();
+    });
+    await browser.pause(BLUR_MS);
+    stdout.write(`Main window blurred before its first check, in "${currentTest}"\n`);
+    mark('blur() returned');
+  }
+  broughtToFront = true;
   mark('bringToFront');
   const shown = await browser.executeObsidian(({ app }) => {
     const { electronWindow } = app.workspace.containerEl.win;
@@ -230,7 +240,12 @@ export async function bringToFront(): Promise<void> {
     return false;
   });
   mark(shown ? 'show() returned' : 'the window had the keyboard');
+  if (shown) stdout.write(`Main window lacked the keyboard and was shown, in "${currentTest}"\n`);
 }
+
+let broughtToFront = false;
+/** Long enough for the system to take the keyboard away before the check that follows. */
+const BLUR_MS = 500;
 
 /** The harness's latest actions on the window, each with its time, for a run in which the window changes size. */
 const timeline: string[] = [];
@@ -1262,7 +1277,6 @@ export function checkEveryTest(): void {
     mainHandle = await browser.getWindowHandle();
     addressed = 'main';
     await sizeMainWindow();
-    describeScreen('at the start of a spec file');
     stdout.write(`Electron: ${await electronState()}\n`);
   });
   beforeEach(function () {
@@ -1276,8 +1290,13 @@ export function checkEveryTest(): void {
     await settled();
     await expectNoUncaughtErrors();
     await expectNoOwnNotices();
+    mark(`after the test: inside ${await mainWindowInside()}`);
   });
   after(expectNoUncaughtErrors);
+  after(async () => {
+    stdout.write(`Timeline:\n${timeline.join('\n')}\n`);
+    stdout.write(`Electron: ${await electronState()}\n`);
+  });
   after(() => {
     const slowest = [...commandTimes].sort((a, b) => b.ms - a.ms).slice(0, SLOWEST_SHOWN);
     if (slowest.length === 0) return;

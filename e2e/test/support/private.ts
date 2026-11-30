@@ -31,6 +31,7 @@ declare global {
     readonly electronWindow?: {
       isFocused(): boolean;
       show(): void;
+      blur(): void;
       setBounds(bounds: { x: number; y: number; width: number; height: number }): void;
       getBounds(): unknown;
       getNormalBounds(): unknown;
